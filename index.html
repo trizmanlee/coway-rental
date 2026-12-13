@@ -951,11 +951,14 @@
     /* ===== 폼 연동 ===== */
     function setInterest(value) {
       const sel = $("prodSelect");
-      let opt = Array.from(sel.options).find(o => o.value === value);
+      let opt = Array.from(sel.options).find(o => o.dataset.dyn === "1");
       if (!opt) {
         opt = new Option(value, value);
+        opt.dataset.dyn = "1";
         sel.add(opt);
       }
+      opt.value = value;
+      opt.text = value;
       sel.value = value;
     }
     function openQuote(code) {
@@ -974,7 +977,7 @@
       const m = currentModel();
       const opt = optionOf(m, state.mgmt);
       const card = CARDS.find(c => c.id === state.card) || CARDS[0];
-      setInterest(`${label(m)} (${m.c}) · ${opt.m} ${state.term}년 · ${card.name}`);
+      setInterest(`${label(m)} (${m.c}) · ${opt.m} ${state.term}년${state.type === "re" ? " 재렌탈" : ""} · ${card.name}`);
       $("applyForm").scrollIntoView({ behavior: "smooth" });
     }
 
