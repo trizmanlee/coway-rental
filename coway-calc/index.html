@@ -132,14 +132,14 @@
   .toast{min-height:16px;font-size:13px;font-weight:700;color:var(--ok);text-align:center;margin-top:7px}
 
   /* mobile sticky live summary bar */
-  .mbar{position:sticky;top:8px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  .mbar{position:sticky;top:8px;z-index:30;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 10px;
     background:var(--paper);border:2px solid var(--brand);border-radius:16px;padding:11px 13px;
     box-shadow:0 8px 22px rgba(11,26,43,.14)}
-  .mbar-info{min-width:0;flex:1}
+  .mbar-info{min-width:0;flex:1 1 210px}
   /* 전체 모델명·조건이 잘리지 않도록 말줄임 없이 줄바꿈 */
   .mbar-nm{font-size:15px;font-weight:800;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
   .mbar-sub{font-size:12.5px;color:var(--ink3);font-weight:600;line-height:1.45;margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}
-  .mbar-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .mbar-right{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin-left:auto}
   .mbar-price{text-align:right}
   .mbar-won{font-family:"JetBrains Mono","Pretendard",monospace;font-size:20px;font-weight:800;color:var(--brand);line-height:1.1}
   .mbar-tot{font-size:12px;color:var(--ink2);font-weight:700}
