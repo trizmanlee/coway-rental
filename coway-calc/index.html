@@ -120,7 +120,7 @@
   .img-opt input{width:16px;height:16px;accent-color:var(--brand)}
   .quote{margin-top:6px;width:100%;min-height:96px;overflow:hidden;resize:none;-webkit-user-select:text;user-select:text;border:1px solid var(--line2);background:var(--paper2);
     color:var(--ink);border-radius:11px;padding:10px;font-size:12px;line-height:1.55;font-family:inherit}
-  .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+  .acts{display:grid;grid-template-columns:1fr;gap:8px;margin-top:9px}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;border-radius:12px;
     padding:12px 10px;font-size:13px;font-weight:800;cursor:pointer;text-decoration:none;text-align:center;font-family:inherit}
   .btn.sub{background:var(--paper2);color:var(--ink);border:1px solid var(--line2)}
@@ -207,8 +207,13 @@
           <div class="chips" id="freeChips"></div>
         </div>
         <div class="line">
-          <div class="lbl">추가 조정 (%)</div>
+          <div class="lbl">추가 조정 (%·원)</div>
           <div class="chips" id="pctChips"></div>
+        </div>
+        <div class="line" id="adjWrap" style="display:none">
+          <div class="lbl">직접 조정 금액</div>
+          <div class="chips" id="adjSignChips"></div>
+          <div class="pricein"><input id="adjAmt" type="number" inputmode="numeric" step="100" min="0" placeholder="0"><span class="u">원 / 월</span></div>
         </div>
         <div class="line" id="customWrap" style="display:none">
           <div class="lbl">직접 입력 월 렌탈료 (적용가)</div>
@@ -257,7 +262,6 @@
         <textarea class="quote" id="quote" readonly></textarea>
         <div class="acts">
           <button type="button" class="btn sub" id="copyBtn">문구 복사</button>
-          <a class="btn main" id="askLink" href="prompt:코웨이 렌탈 견적 계산기에서 고른 조건으로 고객 안내 문자를 다듬어 줘">문자로 다듬기</a>
         </div>
         <div class="toast" id="toast"></div>
       </div>
@@ -308,10 +312,13 @@ const state = {
   mgmt: get("mgmt",""),
   term: get("term",""),
   type: get("type","new"),
-  card: get("card","shinhan"),
+  card: get("card","none"),
   tier: get("tier",0),
   free: get("free",0),
   pct: get("pct",0),
+  adjOn: get("adjOn",false),
+  adjAmt: get("adjAmt",0),
+  adjSign: get("adjSign",-1),
   custom: get("custom",32900)
 };
 
@@ -467,11 +474,29 @@ function renderAdj(){
   const pw=$("pctChips"); pw.innerHTML="";
   PCTS.forEach(p=>{
     const b=document.createElement("button");
-    b.type="button"; b.className="chip small"+(p===state.pct?" active":"");
+    b.type="button"; b.className="chip small"+((!state.adjOn && p===state.pct)?" active":"");
     b.textContent = p? "-"+p+"%" : "조정 없음";
-    b.onclick=()=>{ state.pct=p; set("pct",p); renderAll(); };
+    b.onclick=()=>{ state.pct=p; state.adjOn=false; set("pct",p); set("adjOn",false); renderAll(); };
     pw.appendChild(b);
   });
+  const ab=document.createElement("button");
+  ab.type="button"; ab.className="chip small"+(state.adjOn?" active":"");
+  ab.textContent="직접입력";
+  ab.onclick=()=>{ state.adjOn=true; state.pct=0; set("adjOn",true); set("pct",0); renderAll(); };
+  pw.appendChild(ab);
+  $("adjWrap").style.display = state.adjOn ? "grid" : "none";
+  if(state.adjOn){
+    const sw=$("adjSignChips"); sw.innerHTML="";
+    [[-1,"− 할인"],[1,"+ 인상"]].forEach(pair=>{
+      const b=document.createElement("button");
+      b.type="button"; b.className="chip small"+((Number(state.adjSign)===pair[0])?" active":"");
+      b.textContent=pair[1];
+      b.onclick=()=>{ state.adjSign=pair[0]; set("adjSign",pair[0]); renderAll(); };
+      sw.appendChild(b);
+    });
+    const inp=$("adjAmt");
+    if(document.activeElement!==inp) inp.value = (state.adjAmt||"");
+  }
 }
 
 /* ---------- calc ---------- */
@@ -485,8 +510,9 @@ function calc(){
   if(isCustom){ list = Number(state.custom)||0; apply = list; reList = null; reApply = null; }
   if(state.type==="re" && reApply){ list = reList; apply = reApply; }
 
-  const pctAmt = Math.round(apply * (state.pct/100));
-  const afterPct = Math.max(0, apply - pctAmt);
+  const adj = (state.adjOn && state.adjAmt) ? (Number(state.adjSign)<0 ? -1 : 1) * Math.abs(Number(state.adjAmt)||0) : 0;
+  const pctAmt = state.adjOn ? 0 : Math.round(apply * (state.pct/100));
+  const afterPct = Math.max(0, apply - pctAmt + adj);
 
   const card = CARDS.find(c=>c.id===state.card) || CARDS[0];
   let cardMax = 0;
@@ -512,7 +538,7 @@ function calc(){
   $("rMonthly").textContent = fmt(monthly);
 
   $("bList").textContent = fmt(list)+"원";
-  $("bApply").textContent = fmt(afterPct)+"원" + (state.pct? " ("+state.pct+"%↓)":"");
+  $("bApply").textContent = fmt(afterPct)+"원" + (state.adjOn && adj ? " ("+(adj<0?"-":"+")+fmt(Math.abs(adj))+"원)" : (state.pct? " ("+state.pct+"%↓)":""));
   $("bCard").textContent = cardDisc>0 ? "-"+fmt(cardDisc)+"원" : "0원";
   $("bFree").textContent = state.free? state.free+"개월 ("+fmt(freeValue)+"원)" : "0개월";
   $("bTotalK").textContent = t + "년 총 납부액 (등록비 포함)" + (state.free? " · "+paidMonths+"개월":"");
@@ -544,6 +570,7 @@ function calc(){
     const tier = card.tiers[Math.min(state.tier, card.tiers.length-1)];
     notes.push(card.name+" 전월 "+tier[0]+"원 이상 → 월 "+fmt(tier[1])+"원 청구할인 (카드사 프로모션 별도).");
   }
+  if(state.adjOn && adj) notes.push("직접 조정 금액은 카탈로그 적용 렌탈료에 "+(adj<0?"빼서":"더해서")+" 계산했어요 (제휴카드 할인 전).");
   if(state.free>0) notes.push("면제 "+state.free+"개월에는 카드 청구할인이 적용되지 않아요.");
   notes.push("카드 할인은 렌탈료 한도 내에서만 적용돼요.");
   $("note").textContent = notes.join(" ");
@@ -561,6 +588,7 @@ function calc(){
     "• 제품: " + (isCustom ? "코웨이 렌탈 제품" : (cur.n ? cur.n + " " + cur.c : cur.c + (cur.v||"")) + (cur.v && cur.n ? " " + cur.v : "")),
     "• 관리: " + o.m + " · " + t + "년 약정" + (state.type==="re"?" · 재렌탈":""),
     "• 월 렌탈료: " + fmt(apply) + "원" + (list>apply? " (정상가 "+fmt(list)+"원)":""),
+    (state.adjOn && adj) ? "• 추가 조정: 월 " + (adj<0?"-":"+") + fmt(Math.abs(adj)) + "원 " + (adj<0?"할인":"인상") : null,
     cardDisc>0 ? "• " + card.name + " (전월 " + card.tiers[Math.min(state.tier,card.tiers.length-1)][0] + "↑): 월 " + fmt(cardDisc) + "원 할인" : null,
     state.free? "• 사전계약 " + state.free + "개월 면제" : null,
     "• 실부담: 월 " + fmt(monthly) + "원",
@@ -572,11 +600,12 @@ function calc(){
   $("quote").style.height = "auto";
   $("quote").style.height = ($("quote").scrollHeight + 4) + "px";
   $("mBarName").textContent = isCustom ? "직접 입력 견적" : (cur.n || cur.c);
-  $("mBarSub").textContent = o.m + " · " + t + "년" + (cardDisc>0 ? " · 카드 -" + fmt(cardDisc) : "");
+  $("mBarSub").textContent = o.m + " · " + t + "년" + (state.adjOn && adj ? " · 조정 " + (adj<0?"-":"+") + fmt(Math.abs(adj)) : "") + (cardDisc>0 ? " · 카드 -" + fmt(cardDisc) : "");
   $("mBarMonthly").textContent = fmt(monthly) + "원/월";
   $("mBarTotal").textContent = "총 " + fmt(totalPay) + "원";
   set("lastQuote", sum);
-  $("askLink").setAttribute("href","prompt:코웨이 렌탈 견적 계산기에서 고른 조건(" + (isCustom?"직접입력":cur.c) + " " + o.m + " " + t + "년)으로 고객 안내 문자를 다듬어 줘");
+  const askEl = $("askLink");
+  if(askEl) askEl.setAttribute("href","prompt:코웨이 렌탈 견적 계산기에서 고른 조건(" + (isCustom?"직접입력":cur.c) + " " + o.m + " " + t + "년)으로 고객 안내 문자를 다듬어 줘");
 }
 
 function renderAll(){
@@ -591,6 +620,9 @@ $("typeSeg").addEventListener("click", e=>{
 });
 $("customPrice").addEventListener("input", e=>{
   state.custom = Math.max(0, Number(e.target.value)||0); set("custom", state.custom); calc();
+});
+$("adjAmt").addEventListener("input", e=>{
+  state.adjAmt = Math.abs(Number(e.target.value)||0); set("adjAmt", state.adjAmt); calc();
 });
 if($("withImg")) $("withImg").addEventListener("change", ()=>calc());
 $("copyBtn").onclick = ()=>{
