@@ -90,7 +90,7 @@
   .result{border:2px solid var(--brand);border-radius:20px;background:var(--paper);padding:18px;box-shadow:var(--shadow)}
   .rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   .rlabel{font-size:13px;font-weight:800;color:var(--brand);letter-spacing:.02em}
-  .rname{font-size:17px;font-weight:800;margin-top:2px;letter-spacing:-.01em}
+  .rname{font-size:17px;font-weight:800;margin-top:2px;letter-spacing:-.01em;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
   .rsub{font-size:13px;color:var(--ink3);font-weight:600;margin-top:3px}
   .tag{font-size:12px;font-weight:800;padding:4px 9px;border-radius:8px;background:var(--ok-soft);color:var(--ok);white-space:nowrap}
   .big{margin:10px 0 0;display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap}
@@ -136,8 +136,9 @@
     background:var(--paper);border:2px solid var(--brand);border-radius:16px;padding:11px 13px;
     box-shadow:0 8px 22px rgba(11,26,43,.14)}
   .mbar-info{min-width:0;flex:1}
-  .mbar-nm{font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mbar-sub{font-size:12.5px;color:var(--ink3);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* 전체 모델명·조건이 잘리지 않도록 말줄임 없이 줄바꿈 */
+  .mbar-nm{font-size:15px;font-weight:800;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+  .mbar-sub{font-size:12.5px;color:var(--ink3);font-weight:600;line-height:1.45;margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}
   .mbar-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
   .mbar-price{text-align:right}
   .mbar-won{font-family:"JetBrains Mono","Pretendard",monospace;font-size:20px;font-weight:800;color:var(--brand);line-height:1.1}
@@ -149,7 +150,9 @@
   .col{display:grid;gap:12px;min-width:0}
   .sticky{scroll-margin-top:10px}
   @media(min-width:820px){
-    .mbar{display:none}
+    /* 넓은 화면에서도 제품 검색 바로 아래 요약바 유지 (결과 카드와 겹치지 않게 고정은 해제) */
+    .mbar{position:static}
+    .mbar-nm{font-size:16px}
     .grid2{grid-template-columns:1.02fr .98fr;align-items:start}
     .sticky{position:sticky;top:12px}
     .mlist{max-height:320px}
@@ -313,6 +316,13 @@ const set = (k,v) => { try { localStorage.setItem(K+k, JSON.stringify(v)); } cat
 const fmt = n => { const v = Math.round(Number(n)||0); return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ","); };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+/* 선택한 제품의 전체 모델명(제품명 + 모델코드 + 세부사양) */
+const fullName = m => {
+  if(!m) return "";
+  if(m.c === "__custom__") return "직접 입력 견적";
+  const code = m.c + (m.v ? " " + m.v : "");
+  return m.n ? m.n + " " + code : code;
+};
 
 const state = {
   cat: get("cat","전체"),
@@ -546,9 +556,9 @@ function calc(){
   const freeValue = (afterPct - cardDisc) * state.free;
 
   // headline
-  $("rName").textContent = isCustom ? "직접 입력 견적" : (cur.n || cur.c);
-  $("rSub").textContent = (isCustom ? "카탈로그 외 조건" : (cur.c + (cur.v?" "+cur.v:"")))
-    + " · " + o.m + " · " + t + "년 약정" + (state.type==="re"?" · 재렌탈":"");
+  $("rName").textContent = isCustom ? "직접 입력 견적" : fullName(cur);
+  $("rSub").textContent = (isCustom ? "카탈로그 외 조건 · " : "")
+    + o.m + " · " + t + "년 약정" + (state.type==="re"?" · 재렌탈":"");
   $("rTag").textContent = cardDisc>0 ? "월 "+fmt(cardDisc)+"원 할인" : "카드 할인 전";
   $("rOrig").textContent = (apply>monthly && list>apply) ? fmt(list)+"원" : (list>monthly? fmt(list)+"원":"");
   $("rMonthly").textContent = fmt(monthly);
@@ -601,7 +611,7 @@ function calc(){
 
   const sum = [
     "[코웨이 렌탈 견적]",
-    "• 제품: " + (isCustom ? "코웨이 렌탈 제품" : (cur.n ? cur.n + " " + cur.c : cur.c + (cur.v||"")) + (cur.v && cur.n ? " " + cur.v : "")),
+    "• 제품: " + (isCustom ? "코웨이 렌탈 제품" : fullName(cur)),
     "• 관리: " + o.m + " · " + t + "년 약정" + (state.type==="re"?" · 재렌탈":""),
     "• 월 렌탈료: " + fmt(apply) + "원" + (list>apply? " (정상가 "+fmt(list)+"원)":""),
     (state.adjOn && adj) ? "• 추가 조정: 월 " + (adj<0?"-":"+") + fmt(Math.abs(adj)) + "원 " + (adj<0?"할인":"인상") : null,
@@ -615,8 +625,10 @@ function calc(){
   $("quote").value = sum;
   $("quote").style.height = "auto";
   $("quote").style.height = ($("quote").scrollHeight + 4) + "px";
-  $("mBarName").textContent = isCustom ? "직접 입력 견적" : (cur.n || cur.c);
-  $("mBarSub").textContent = o.m + " · " + t + "년" + (state.adjOn && adj ? " · 조정 " + (adj<0?"-":"+") + fmt(Math.abs(adj)) : "") + (cardDisc>0 ? " · 카드 -" + fmt(cardDisc) : "");
+  $("mBarName").textContent = isCustom ? "직접 입력 견적" : fullName(cur);
+  $("mBarSub").textContent = o.m + " · " + t + "년" + (state.type==="re"?" · 재렌탈":"")
+    + (state.adjOn && adj ? " · 조정 " + (adj<0?"-":"+") + fmt(Math.abs(adj)) + "원" : "")
+    + (cardDisc>0 ? " · " + card.name + " -" + fmt(cardDisc) + "원" : "");
   $("mBarMonthly").textContent = fmt(monthly) + "원/월";
   $("mBarTotal").textContent = "총 " + fmt(totalPay) + "원";
   set("lastQuote", sum);
