@@ -363,7 +363,7 @@ function renderCats(){
     const b = document.createElement("button");
     b.type="button"; b.className="chip small"+(state.cat===c?" active":"");
     b.textContent = c + " " + n;
-    b.onclick = ()=>{ state.cat=c; set("cat",c); renderList(); };
+    b.onclick = ()=>{ state.cat=c; set("cat",c); renderCats(); renderList(); };
     wrap.appendChild(b);
   });
   const real = models.filter(m => m.c !== "__custom__").length;
@@ -433,13 +433,14 @@ function renderOpts(){
   });
   const row = rowCur();
   const hasRe = !!(row && row[2]);
+  /* 재렌탈 요금이 없는 조건으로 바뀌면 먼저 신규로 되돌린 뒤 세그먼트 표시를 맞춘다 */
+  if(state.type==="re" && !hasRe){ state.type="new"; }
   const seg = $("typeSeg").children;
   for(const b of seg){
     b.classList.toggle("active", b.dataset.type===state.type);
     b.disabled = b.dataset.type==="re" && !hasRe;
     if(b.dataset.type==="re" && !hasRe) b.title="이 조건은 재렌탈 요금이 없어요";
   }
-  if(state.type==="re" && !hasRe){ state.type="new"; }
   $("reHint").style.display = hasRe ? "none" : "block";
   $("mgmtRow").style.display = o.length > 1 ? "grid" : "none";
   $("optInfo").textContent = esc(cur.cat);
