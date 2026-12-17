@@ -80,7 +80,7 @@
   .pricein{display:flex;align-items:center;gap:6px;background:var(--paper2);border:1px solid var(--line2);border-radius:11px;padding:0 11px}
   .pricein input{width:100%;border:0;background:transparent;color:var(--ink);font-size:15px;font-weight:800;
     padding:9px 0;outline:none;font-family:"JetBrains Mono","Pretendard",monospace}
-  .pricein .u{font-size:12px;color:var(--ink3);font-weight:700}
+  .pricein .u{font-size:12px;color:var(--ink3);font-weight:700;white-space:nowrap}
 
   /* result */
   .result{border:2px solid var(--brand);border-radius:20px;background:var(--paper);padding:16px;box-shadow:var(--shadow)}
@@ -211,9 +211,9 @@
           <div class="chips" id="pctChips"></div>
         </div>
         <div class="line" id="adjWrap" style="display:none">
-          <div class="lbl">직접 조정 금액</div>
+          <div class="lbl">직접 조정 금액 (월)</div>
           <div class="chips" id="adjSignChips"></div>
-          <div class="pricein"><input id="adjAmt" type="number" inputmode="numeric" step="100" min="0" placeholder="0"><span class="u">원 / 월</span></div>
+          <div class="pricein"><input id="adjAmt" type="number" inputmode="numeric" step="100" min="0" placeholder="0"><span class="u">원</span></div>
         </div>
         <div class="line" id="customWrap" style="display:none">
           <div class="lbl">직접 입력 월 렌탈료 (적용가)</div>
