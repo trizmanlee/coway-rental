@@ -59,6 +59,18 @@
   .search{width:100%;border:1px solid var(--line2);background:var(--paper2);color:var(--ink);
     border-radius:12px;padding:12px 13px;font-size:16px;font-family:inherit;outline:none;margin-bottom:10px}
   .search:focus{border-color:var(--brand)}
+  /* 검색창 + 바로 옆 돋보기 버튼 */
+  .findrow{display:flex;align-items:stretch;gap:8px;margin-bottom:10px;min-width:0}
+  .findrow .search{flex:1 1 auto;width:auto;min-width:0;margin-bottom:0}
+  .findrow .search:focus + .sbtn{border-color:var(--brand2);filter:brightness(1.06)}
+  .sbtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:54px;
+    border:1px solid var(--brand);border-radius:12px;background:var(--brand);color:#fff;
+    padding:0;cursor:pointer;transition:transform .1s,filter .15s;font-family:inherit}
+  .sbtn svg{width:23px;height:23px;display:block;fill:none;stroke:currentColor;stroke-width:2.2;
+    stroke-linecap:round;stroke-linejoin:round}
+  .sbtn:hover{filter:brightness(1.08)}
+  .sbtn:active{transform:scale(.94)}
+  .sbtn:focus-visible{outline:2px solid var(--brand2);outline-offset:2px}
 
   .mlist{position:relative;max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:var(--paper2);
     -webkit-overflow-scrolling:touch}
@@ -158,7 +170,7 @@
     .mlist{max-height:320px}
     .mitem{flex-direction:row;align-items:baseline;justify-content:space-between;gap:16px}
     .cats{flex-wrap:wrap;overflow:visible}
-    .find .search{max-width:560px}
+    .find .findrow{max-width:620px}
   }
 </style>
 </head>
@@ -175,7 +187,12 @@
 
   <div class="card find" id="findCard">
     <div class="sec"><h2>1. 제품 검색</h2><span class="sub" id="catCount"></span></div>
-    <input class="search" id="q" type="search" placeholder="모델명·코드 검색 (예: 7430, 얼음, AP-)" autocomplete="off">
+    <div class="findrow">
+      <input class="search" id="q" type="search" placeholder="모델명·코드 검색 (예: 7430, 얼음, AP-)" autocomplete="off">
+      <button type="button" class="sbtn" id="qBtn" aria-label="검색" title="검색">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.9"></circle><path d="M16.1 16.1 21 21"></path></svg>
+      </button>
+    </div>
     <div class="chips cats" id="catChips"></div>
     <div class="mlist" id="mList"></div>
   </div>
@@ -642,6 +659,17 @@ function renderAll(){
 
 /* events */
 $("q").addEventListener("input", e=>{ state.q = e.target.value; renderList(); });
+/* 돋보기 버튼 / Enter 로 검색 실행: 목록 갱신 → 키보드 닫기 → 목록 맨 위로 */
+function runSearch(){
+  state.q = $("q").value;
+  renderList();
+  try { $("q").blur(); } catch(e){}
+  const ml = $("mList"); if(ml) ml.scrollTop = 0;
+}
+$("qBtn").addEventListener("click", runSearch);
+$("q").addEventListener("keydown", e=>{
+  if(e.key === "Enter"){ e.preventDefault(); runSearch(); }
+});
 $("typeSeg").addEventListener("click", e=>{
   const b = e.target.closest("button"); if(!b || b.disabled) return;
   state.type = b.dataset.type; set("type", state.type); renderAll();
